@@ -15,8 +15,8 @@ cplan - Modern C/C++ Project Scaffolder & Wrapper
 
 Usage:
   )" << prog << R"( new [project_name] [--lang c|cpp]     Create a new project (in current dir if no name)
-  )" << prog << R"( build [-G <generator>]              Build the project
-  )" << prog << R"( run [-G <generator>]                Build and run
+  )" << prog << R"( build [--debug|--release] [--O<level>] [-G <gen>]  Build the project
+  )" << prog << R"( run [--debug|--release] [--O<level>] [-G <gen>]    Build and run
   )" << prog << R"( parse                                 Auto-detect dependencies and update CMakeLists
   )" << prog << R"( update --lang c|cpp                  Regenerate CMakeLists + main from latest template, then parse
   )" << prog << R"( clean                                 Clean build artifacts
@@ -26,14 +26,18 @@ Options:
   -G, --generator <name>   CMake generator (e.g. "MinGW Makefiles", "Ninja",
                             "Unix Makefiles", "NMake Makefiles")
   --lang c|cpp             Language for new/update commands
+  --debug | --release      Build type (default: debug)
+  --O<level>               Optimization level: --O0, --O1, --O2, --O3, --Os, --Og, --Ofast
 
 Examples:
   cplan new myapp --lang cpp
   cplan new mylib --lang c
   cplan new --lang c                      # init in current directory
   cd myapp && cplan build
-  cplan build -G "MinGW Makefiles"
-  cplan run -G Ninja
+  cplan build --release
+  cplan build --debug --O2
+  cplan build --release --Os -G "MinGW Makefiles"
+  cplan run --release
   cplan parse
   cplan update --lang cpp
 )";
@@ -70,23 +74,44 @@ int main(int argc, char* argv[]) {
     }
     else if (cmd == "build") {
         std::string generator;
+        cplan::commands::BuildConfig config;
+
         for (int i = 2; i < argc; i++) {
-            if ((std::string(argv[i]) == "-G" || std::string(argv[i]) == "--generator") && i + 1 < argc) {
+            std::string arg = argv[i];
+            if ((arg == "-G" || arg == "--generator") && i + 1 < argc) {
                 generator = argv[i + 1];
                 i++;
+            } else if (arg == "--release") {
+                config.release = true;
+            } else if (arg == "--debug") {
+                config.release = false;
+            } else if (arg.rfind("--O", 0) == 0 && arg.size() > 3) {
+                // --O0, --O1, --O2, --O3, --Os, --Og, --Ofast
+                config.opt_level = arg.substr(3);
             }
         }
-        return cplan::commands::build(generator);
+
+        return cplan::commands::build(generator, config);
     }
     else if (cmd == "run") {
         std::string generator;
+        cplan::commands::BuildConfig config;
+
         for (int i = 2; i < argc; i++) {
-            if ((std::string(argv[i]) == "-G" || std::string(argv[i]) == "--generator") && i + 1 < argc) {
+            std::string arg = argv[i];
+            if ((arg == "-G" || arg == "--generator") && i + 1 < argc) {
                 generator = argv[i + 1];
                 i++;
+            } else if (arg == "--release") {
+                config.release = true;
+            } else if (arg == "--debug") {
+                config.release = false;
+            } else if (arg.rfind("--O", 0) == 0 && arg.size() > 3) {
+                config.opt_level = arg.substr(3);
             }
         }
-        return cplan::commands::run(generator);
+
+        return cplan::commands::run(generator, config);
     }
     else if (cmd == "parse") {
         return cplan::commands::parse();

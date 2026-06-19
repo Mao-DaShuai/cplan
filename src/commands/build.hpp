@@ -2,13 +2,16 @@
 #include <iostream>
 #include <cstdlib>
 #include <filesystem>
+#include <string>
+#include <algorithm>
+#include "command.hpp"
 #include "utils/generator.hpp"
 
 namespace fs = std::filesystem;
 
 namespace cplan::commands {
 
-int build(const std::string& generator) {
+int build(const std::string& generator, const BuildConfig& config) {
     // 1. Check we are in a project root
     if (!fs::exists("CMakeLists.txt")) {
         std::cerr << "Error: No CMakeLists.txt found. Are you in a cplan project root?\n";
@@ -26,24 +29,41 @@ int build(const std::string& generator) {
     // 3. Resolve generator (explicit or auto-detected)
     std::string gen = cplan::utils::resolve_generator(generator);
 
-    std::cout << "Building project...\n";
+    // 4. Build type
+    std::string build_type = config.release ? "Release" : "Debug";
 
-    // 4. CMake configure
+    std::cout << "Building project (" << build_type;
+    if (!config.opt_level.empty()) {
+        std::cout << ", -O" << config.opt_level;
+    }
+    std::cout << ")...\n";
+
+    // 5. CMake configure
     std::cout << "  -> Running CMake configure...\n";
     std::string configure_cmd = "cmake -B build";
+    configure_cmd += " -DCMAKE_BUILD_TYPE=" + build_type;
+
+    // Optimization override
+    if (!config.opt_level.empty()) {
+        std::string opt_flag = "-O" + config.opt_level;
+        configure_cmd += " -DUSER_OPT_LEVEL=" + opt_flag;
+    }
+
     if (!gen.empty()) {
         configure_cmd += " -G \"" + gen + "\"";
         std::cout << "     Generator: " << gen << "\n";
     }
+
     int ret = std::system(configure_cmd.c_str());
     if (ret != 0) {
         std::cerr << "CMake configuration failed\n";
         return ret;
     }
 
-    // 5. CMake build
+    // 6. CMake build
     std::cout << "  -> Compiling...\n";
-    ret = std::system("cmake --build build --parallel --config Debug");
+    std::string build_cmd = "cmake --build build --parallel --config " + build_type;
+    ret = std::system(build_cmd.c_str());
     if (ret != 0) {
         std::cerr << "Build failed\n";
         return ret;

@@ -11,6 +11,18 @@ set(CMAKE_{{LANG}}_STANDARD {{STANDARD}})
 set(CMAKE_{{LANG}}_STANDARD_REQUIRED ON)
 set(CMAKE_{{LANG}}_EXTENSIONS OFF)
 
+# === Build Type (default Debug) ===
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Debug)
+endif()
+message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
+
+# === User Optimization Override (set via cplan build --O<level>) ===
+if(DEFINED USER_OPT_LEVEL)
+    add_compile_options(${USER_OPT_LEVEL})
+    message(STATUS "User optimization: ${USER_OPT_LEVEL}")
+endif()
+
 # === Cross-Platform Warning Flags ===
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang|AppleClang")
     add_compile_options(-Wall -Wextra -Wpedantic -Werror)
@@ -21,10 +33,10 @@ endif()
 # === Main Executable ===
 add_executable({{PROJECT_NAME}} {{MAIN_FILE}})
 
-# === AddressSanitizer (auto-detect, GCC/Clang only) ===
+# === AddressSanitizer (Debug only, auto-detect, GCC/Clang only) ===
 include(Check{{LANG}}SourceCompiles)
 option(ENABLE_ASAN "Enable AddressSanitizer" ON)
-if(ENABLE_ASAN AND (CMAKE_C_COMPILER_ID MATCHES "GNU|Clang|AppleClang"))
+if(ENABLE_ASAN AND (CMAKE_BUILD_TYPE STREQUAL "Debug") AND (CMAKE_C_COMPILER_ID MATCHES "GNU|Clang|AppleClang"))
     set(CMAKE_REQUIRED_FLAGS "-fsanitize=address")
     check_{{LANG_LOWER}}_source_compiles("
         int main() { return 0; }
@@ -37,6 +49,8 @@ if(ENABLE_ASAN AND (CMAKE_C_COMPILER_ID MATCHES "GNU|Clang|AppleClang"))
         message(STATUS "AddressSanitizer: DISABLED (not available on this toolchain)")
     endif()
     unset(CMAKE_REQUIRED_FLAGS)
+elseif(ENABLE_ASAN AND NOT (CMAKE_BUILD_TYPE STREQUAL "Debug"))
+    message(STATUS "AddressSanitizer: DISABLED (Release build)")
 else()
     message(STATUS "AddressSanitizer: DISABLED (not supported on this compiler)")
 endif()

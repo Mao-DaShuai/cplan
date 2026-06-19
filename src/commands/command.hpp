@@ -2,11 +2,17 @@
 #include <string>
 
 namespace cplan::commands {
-    int new_project(const std::string& name, const std::string& lang);
-    int new_here(const std::string& lang);
-    int build(const std::string& generator = "");
-    int run(const std::string& generator = "");
-    int clean();
-    int parse();
-    int update(const std::string& lang);
+
+struct BuildConfig {
+    bool release = false;       // true = Release, false = Debug
+    std::string opt_level;      // e.g. "0", "2", "s", "g", "fast" (empty = use default)
+};
+
+int new_project(const std::string& name, const std::string& lang);
+int new_here(const std::string& lang);
+int build(const std::string& generator = "", const BuildConfig& config = {});
+int run(const std::string& generator = "", const BuildConfig& config = {});
+int clean();
+int parse();
+int update(const std::string& lang);
 }
