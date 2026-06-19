@@ -12,6 +12,7 @@ add_executable(cplan
     src/commands/run.hpp
     src/commands/clean.hpp
     src/commands/parse.hpp
+    src/commands/update.hpp
     src/commands/command.hpp
     src/utils/generator.hpp
     src/utils/dep_scanner.hpp

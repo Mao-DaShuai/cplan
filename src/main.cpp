@@ -7,6 +7,7 @@
 #include "commands/run.hpp"
 #include "commands/clean.hpp"
 #include "commands/parse.hpp"
+#include "commands/update.hpp"
 
 void print_usage(const char* prog) {
     std::cout << R"(
@@ -17,12 +18,14 @@ Usage:
   )" << prog << R"( build [-G <generator>]              Build the project
   )" << prog << R"( run [-G <generator>]                Build and run
   )" << prog << R"( parse                                 Auto-detect dependencies and update CMakeLists
+  )" << prog << R"( update --lang c|cpp                  Regenerate CMakeLists + main from latest template, then parse
   )" << prog << R"( clean                                 Clean build artifacts
   )" << prog << R"( help                                  Show this help
 
 Options:
   -G, --generator <name>   CMake generator (e.g. "MinGW Makefiles", "Ninja",
                             "Unix Makefiles", "NMake Makefiles")
+  --lang c|cpp             Language for new/update commands
 
 Examples:
   cplan new myapp --lang cpp
@@ -31,6 +34,7 @@ Examples:
   cplan build -G "MinGW Makefiles"
   cplan run -G Ninja
   cplan parse
+  cplan update --lang cpp
 )";
 }
 
@@ -82,6 +86,16 @@ int main(int argc, char* argv[]) {
     }
     else if (cmd == "parse") {
         return cplan::commands::parse();
+    }
+    else if (cmd == "update") {
+        std::string lang = "cpp";
+        for (int i = 2; i < argc; i++) {
+            if (std::string(argv[i]) == "--lang" && i + 1 < argc) {
+                lang = argv[i + 1];
+                i++;
+            }
+        }
+        return cplan::commands::update(lang);
     }
     else if (cmd == "clean") {
         return cplan::commands::clean();

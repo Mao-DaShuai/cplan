@@ -7,4 +7,5 @@ namespace cplan::commands {
     int run(const std::string& generator = "");
     int clean();
     int parse();
+    int update(const std::string& lang);
 }
