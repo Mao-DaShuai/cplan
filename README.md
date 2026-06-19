@@ -1,6 +1,6 @@
-# cplan — C/C++ Project Scaffolder & Build Wrapper
+# cplan — Modern C/C++ Project Scaffolder & Build Wrapper
 
-A single, zero-dependency CLI tool that creates, builds, and runs C/C++ projects powered by CMake. Works on Windows, Linux, and macOS.
+A zero-dependency CLI tool that creates, builds, and runs C/C++ projects powered by CMake. Works on Windows, Linux, and macOS.
 
 ## Quick Start
 
@@ -22,11 +22,31 @@ cplan run
 
 | Command | Description |
 |---------|-------------|
-| `cplan new <name> --lang c\|cpp` | Scaffold a new C or C++ project |
+| `cplan new <name> --lang c\|cpp` | Scaffold a new C or C++ project in a subdirectory |
+| `cplan new --lang c\|cpp` | Initialize a project in the current directory |
 | `cplan build` | Configure and compile (CMake) |
 | `cplan run` | Build and execute the binary |
+| `cplan parse` | Auto-detect dependencies and update CMakeLists.txt |
+| `cplan update --lang c\|cpp` | Regenerate CMakeLists.txt + main from latest template, then re-parse |
 | `cplan clean` | Delete the `build/` directory |
 | `cplan help` | Show usage help |
+
+## Build & Run Options
+
+| Flag | Description |
+|------|-------------|
+| `--debug` | Debug build (default) |
+| `--release` | Release build (`-DCMAKE_BUILD_TYPE=Release`) |
+| `--O0` / `--O1` / `--O2` / `--O3` | Optimization level override |
+| `--Os` / `--Og` / `--Ofast` | Size / debug / fast math optimization |
+| `-G <generator>` | CMake generator (e.g. `"MinGW Makefiles"`, `"Ninja"`, `"Unix Makefiles"`) |
+
+Examples:
+```bash
+cplan build --release --O2
+cplan run --release
+cplan build --debug -G "Ninja"
+```
 
 ## Generated Project Structure
 
@@ -36,6 +56,21 @@ myapp/
 ├── src/
 │   └── main.c          # or main.cpp
 └── build/              # Created by 'cplan build'
+```
+
+## Auto-Dependency Management
+
+`cplan parse` scans your source files for `#include` directives and automatically:
+
+- Detects all local source files and include directories
+- Identifies third-party libraries (e.g. pthread, OpenSSL, Python, zlib, curl, etc.)
+- Updates `CMakeLists.txt` with the correct source list, include paths, and linked libraries
+- Creates a `.bak` backup of the original `CMakeLists.txt`
+
+```bash
+# After adding new source files or libraries to your project:
+cplan parse
+cplan build
 ```
 
 ## CMakeLists.txt Features
@@ -51,7 +86,7 @@ Disable ASan: `cmake -B build -DENABLE_ASAN=OFF`
 
 - **CMake 3.15+** ([download](https://cmake.org))
 - **C++17 compiler** (GCC 8+, Clang 7+, MSVC 2019 16.8+, or Apple Clang 11+)
-- **Windows/Linux/macOS**
+- **Windows / Linux / macOS**
 
 ## Build from Source
 
