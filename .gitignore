@@ -1,4 +1,5 @@
 # Build
+cplan-binary/
 build/
 decimalTest/
 test_c/
