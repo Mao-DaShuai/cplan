@@ -1,0 +1,20 @@
+# Build
+build/
+test_auto/
+*.o
+*.elf
+*.bin
+*.map
+build/*.S
+
+# IDE
+.vscode/
+.claude/
+.idea/
+docs/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
+.DS_Store

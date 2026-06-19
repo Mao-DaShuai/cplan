@@ -1,0 +1,19 @@
+cmake_minimum_required(VERSION 3.15)
+project(cplan VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+add_executable(cplan
+    src/main.cpp
+    src/commands/new.hpp
+    src/commands/build.hpp
+    src/commands/run.hpp
+    src/commands/clean.hpp
+    src/utils/generator.hpp
+    src/templates/cmake.hpp
+    src/templates/main_c.hpp
+    src/templates/main_cpp.hpp
+)
+
+target_include_directories(cplan PRIVATE src)
