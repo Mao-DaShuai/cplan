@@ -16,6 +16,7 @@ struct ScanResult {
     std::vector<std::string> sources;        // all .c/.cpp compilation units found
     std::vector<std::string> missing;        // #include "..." paths with no matching file
     std::unordered_set<std::string> all_includes; // all #include <...> from all files
+    std::unordered_set<std::string> include_dirs; // include dirs for target_include_directories
 };
 
 // Recursively search the project directory for a file matching include_str.
@@ -116,18 +117,37 @@ static std::string resolve_include_path(
 }
 
 // Find the matching .cpp or .c file for a given header.
-// e.g. "src/utils/math.hpp" -> checks "src/utils/math.cpp", "src/utils/math.c", etc.
-static std::string find_matching_source(const std::string& header_path) {
+// First checks same directory, then searches entire project recursively.
+// e.g. "include/decimal.h" -> checks "include/decimal.c" then searches for "decimal.c" anywhere
+static std::string find_matching_source(const std::string& header_path,
+                                         const std::string& project_root) {
     fs::path hp = header_path;
     fs::path stem = hp.stem();
     fs::path parent = hp.parent_path();
 
+    // Try same directory first
     for (const auto& ext : {".cpp", ".c", ".cc", ".cxx"}) {
         fs::path candidate = parent / (stem.string() + std::string(ext));
         if (fs::exists(candidate)) {
             return candidate.string();
         }
     }
+
+    // Search entire project for a matching source file
+    std::string target = stem.string() + ".c";
+    std::string found_c = search_project_for_file(project_root, target);
+    if (!found_c.empty()) return found_c;
+
+    target = stem.string() + ".cpp";
+    std::string found_cpp = search_project_for_file(project_root, target);
+    if (!found_cpp.empty()) return found_cpp;
+
+    for (const auto& ext : {".cc", ".cxx"}) {
+        target = stem.string() + std::string(ext);
+        std::string found = search_project_for_file(project_root, target);
+        if (!found.empty()) return found;
+    }
+
     return "";
 }
 
@@ -199,12 +219,30 @@ ScanResult scan_dependencies(const std::string& main_file, const std::string& pr
             // Normalize to absolute path + forward slashes
             resolved = fs::absolute(resolved).string();
             for (auto& c : resolved) { if (c == '\\') c = '/'; }
+
+            // Extract include directory: the prefix of resolved minus include_str
+            // e.g. resolved=".../include/decimal.h", loc="decimal.h" → include dir = "include/"
+            std::string abs_root = fs::absolute(project_root).string();
+            for (auto& c : abs_root) { if (c == '\\') c = '/'; }
+            std::string resolved_rel = resolved;
+            if (resolved_rel.find(abs_root) == 0) {
+                resolved_rel = resolved_rel.substr(abs_root.size());
+                if (resolved_rel.front() == '/') resolved_rel.erase(0, 1);
+            }
+            if (resolved_rel.size() > loc.size() &&
+                resolved_rel.compare(resolved_rel.size() - loc.size(), loc.size(), loc) == 0) {
+                std::string inc_dir = resolved_rel.substr(0, resolved_rel.size() - loc.size());
+                if (!inc_dir.empty()) {
+                    result.include_dirs.insert(inc_dir);
+                }
+            }
+
             if (!visited.count(resolved)) {
                 queue.push(resolved);
             }
 
             // Also try to find matching .cpp/.c for this header
-            std::string matching_src = find_matching_source(resolved);
+            std::string matching_src = find_matching_source(resolved, project_root);
             if (!matching_src.empty()) {
                 for (auto& c : matching_src) { if (c == '\\') c = '/'; }
                 if (!visited.count(matching_src)) {

@@ -21,12 +21,22 @@ endif()
 # === Main Executable ===
 add_executable({{PROJECT_NAME}} {{MAIN_FILE}})
 
-# === AddressSanitizer (GCC/Clang only, optional) ===
+# === AddressSanitizer (auto-detect, GCC/Clang only) ===
+include(Check{{LANG}}SourceCompiles)
 option(ENABLE_ASAN "Enable AddressSanitizer" ON)
 if(ENABLE_ASAN AND (CMAKE_C_COMPILER_ID MATCHES "GNU|Clang|AppleClang"))
-    target_compile_options({{PROJECT_NAME}} PRIVATE -fsanitize=address -g -O0)
-    target_link_options({{PROJECT_NAME}} PRIVATE -fsanitize=address)
-    message(STATUS "AddressSanitizer: ENABLED")
+    set(CMAKE_REQUIRED_FLAGS "-fsanitize=address")
+    check_{{LANG_LOWER}}_source_compiles("
+        int main() { return 0; }
+    " ASAN_AVAILABLE)
+    if(ASAN_AVAILABLE)
+        target_compile_options({{PROJECT_NAME}} PRIVATE -fsanitize=address -g -O0)
+        target_link_options({{PROJECT_NAME}} PRIVATE -fsanitize=address)
+        message(STATUS "AddressSanitizer: ENABLED")
+    else()
+        message(STATUS "AddressSanitizer: DISABLED (not available on this toolchain)")
+    endif()
+    unset(CMAKE_REQUIRED_FLAGS)
 else()
     message(STATUS "AddressSanitizer: DISABLED (not supported on this compiler)")
 endif()

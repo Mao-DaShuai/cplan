@@ -1,6 +1,7 @@
 #pragma once
 #include <string>
 #include <vector>
+#include <unordered_set>
 #include <fstream>
 #include <regex>
 #include <sstream>
@@ -16,6 +17,7 @@ namespace cplan::utils {
 struct CMakeUpdateResult {
     bool updated = false;
     int sources_added = 0;
+    int include_dirs_added = 0;
     int libs_added = 0;
     int find_packages_added = 0;
     std::string backup_path;
@@ -76,10 +78,29 @@ static std::string build_target_link_libraries(const std::string& project_name,
     return oss.str();
 }
 
-// Main entry: update CMakeLists.txt with new sources and libraries
+// Check if CMakeLists.txt already has target_include_directories
+static bool has_target_include_directories(const std::string& content) {
+    std::regex re(R"(target_include_directories\s*\()");
+    return std::regex_search(content, re);
+}
+
+// Build target_include_directories call
+static std::string build_include_dirs(const std::string& project_name,
+                                       const std::unordered_set<std::string>& dirs) {
+    std::ostringstream oss;
+    oss << "target_include_directories(" << project_name << " PRIVATE\n";
+    for (const auto& d : dirs) {
+        oss << "    " << d << "\n";
+    }
+    oss << ")";
+    return oss.str();
+}
+
+// Main entry: update CMakeLists.txt with new sources, include dirs, and libraries
 CMakeUpdateResult update_cmake(
     const std::string& cmake_path,
     const std::vector<std::string>& sources,
+    const std::unordered_set<std::string>& include_dirs,
     const std::vector<LibTarget>& lib_targets)
 {
     CMakeUpdateResult result;
@@ -112,7 +133,32 @@ CMakeUpdateResult update_cmake(
         result.sources_added = static_cast<int>(sources.size());
     }
 
-    // 5. Insert find_package calls (before add_executable, if not already present)
+    // 5. Insert/update target_include_directories
+    if (!include_dirs.empty()) {
+        std::string new_tid = build_include_dirs(project_name, include_dirs);
+        if (has_target_include_directories(content)) {
+            std::regex tid_re(R"(target_include_directories\s*\([^)]+\))");
+            content = std::regex_replace(content, tid_re, new_tid);
+        } else {
+            // Insert after add_executable's closing )
+            size_t pos = content.find("add_executable");
+            if (pos != std::string::npos) {
+                size_t close = pos;
+                int depth = 0;
+                bool started = false;
+                for (size_t i = pos; i < content.size(); i++) {
+                    if (content[i] == '(') { depth++; started = true; }
+                    if (content[i] == ')') { depth--;
+                        if (started && depth == 0) { close = i + 1; break; }
+                    }
+                }
+                content.insert(close, "\n\n" + new_tid);
+            }
+        }
+        result.include_dirs_added = static_cast<int>(include_dirs.size());
+    }
+
+    // 6. Insert find_package calls (before add_executable, if not already present)
     std::vector<std::string> new_find_packages;
     for (const auto& lt : lib_targets) {
         if (lt.needs_find_package && !lt.find_package_name.empty() &&

@@ -79,11 +79,14 @@ int parse() {
     // 7. Update CMakeLists.txt
     std::cout << "\nUpdating CMakeLists.txt...\n";
     cplan::utils::CMakeUpdateResult update = cplan::utils::update_cmake(
-        "CMakeLists.txt", scan.sources, libs.targets);
+        "CMakeLists.txt", scan.sources, scan.include_dirs, libs.targets);
 
     if (update.updated) {
         std::cout << "Updated CMakeLists.txt:\n";
         std::cout << "  + " << update.sources_added << " source files\n";
+        if (update.include_dirs_added > 0) {
+            std::cout << "  + " << update.include_dirs_added << " include directories\n";
+        }
         if (update.find_packages_added > 0) {
             std::cout << "  + " << update.find_packages_added << " find_package calls\n";
         }

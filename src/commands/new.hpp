@@ -17,9 +17,11 @@ static std::string replace_all(const std::string& input,
                                 const std::string& project_name,
                                 const std::string& lang,
                                 const std::string& standard,
-                                const std::string& main_file) {
+                                const std::string& main_file,
+                                const std::string& lang_lower) {
     std::string result = input;
     result = std::regex_replace(result, std::regex("\\{\\{PROJECT_NAME\\}\\}"), project_name);
+    result = std::regex_replace(result, std::regex("\\{\\{LANG_LOWER\\}\\}"), lang_lower);
     result = std::regex_replace(result, std::regex("\\{\\{LANG\\}\\}"), lang);
     result = std::regex_replace(result, std::regex("\\{\\{STANDARD\\}\\}"), standard);
     result = std::regex_replace(result, std::regex("\\{\\{MAIN_FILE\\}\\}"), main_file);
@@ -47,10 +49,11 @@ int new_project(const std::string& project_name, const std::string& lang) {
     }
 
     // 4. Compute template variables
-    std::string lang_cmake = (lang == "c") ? "C" : "CXX";
-    std::string standard   = (lang == "c") ? "11" : "17";
-    std::string main_file  = (lang == "c") ? "src/main.c" : "src/main.cpp";
-    std::string lang_label = (lang == "c") ? "C" : "C++";
+    std::string lang_cmake  = (lang == "c") ? "C" : "CXX";
+    std::string lang_lower  = (lang == "c") ? "c" : "cxx";  // for check_c_source_compiles / check_cxx_source_compiles
+    std::string standard    = (lang == "c") ? "11" : "17";
+    std::string main_file   = (lang == "c") ? "src/main.c" : "src/main.cpp";
+    std::string lang_label  = (lang == "c") ? "C" : "C++";
 
     std::cout << "Creating " << lang_label << " project: " << project_name << "\n";
 
@@ -61,7 +64,7 @@ int new_project(const std::string& project_name, const std::string& lang) {
         // 6. Write CMakeLists.txt from embedded template
         std::string cmake_content = replace_all(
             std::string(cplan::templates::CMAKELISTS_TEMPLATE),
-            project_name, lang_cmake, standard, main_file);
+            project_name, lang_cmake, standard, main_file, lang_lower);
         {
             std::ofstream out(project_path / "CMakeLists.txt");
             out << cmake_content;
@@ -73,7 +76,7 @@ int new_project(const std::string& project_name, const std::string& lang) {
             : cplan::templates::MAIN_CPP_TEMPLATE;
         std::string main_content = replace_all(
             std::string(main_template),
-            project_name, lang_cmake, standard, main_file);
+            project_name, lang_cmake, standard, main_file, lang_lower);
         {
             std::ofstream out(project_path / main_file);
             out << main_content;
