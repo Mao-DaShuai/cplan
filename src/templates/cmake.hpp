@@ -18,7 +18,8 @@ endif()
 message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
 
 # === User Optimization Override (set via cplan build --O<level>) ===
-if(DEFINED USER_OPT_LEVEL)
+set(USER_OPT_LEVEL "" CACHE STRING "Override compiler optimization level (e.g. -O2, -Os)")
+if(USER_OPT_LEVEL)
     add_compile_options(${USER_OPT_LEVEL})
     message(STATUS "User optimization: ${USER_OPT_LEVEL}")
 endif()
