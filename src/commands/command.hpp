@@ -6,4 +6,5 @@ namespace cplan::commands {
     int build(const std::string& generator = "");
     int run(const std::string& generator = "");
     int clean();
+    int parse();
 }

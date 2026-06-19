@@ -10,7 +10,12 @@ add_executable(cplan
     src/commands/build.hpp
     src/commands/run.hpp
     src/commands/clean.hpp
+    src/commands/parse.hpp
+    src/commands/command.hpp
     src/utils/generator.hpp
+    src/utils/dep_scanner.hpp
+    src/utils/lib_detector.hpp
+    src/utils/cmake_updater.hpp
     src/templates/cmake.hpp
     src/templates/main_c.hpp
     src/templates/main_cpp.hpp

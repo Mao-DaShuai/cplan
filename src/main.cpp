@@ -6,6 +6,7 @@
 #include "commands/build.hpp"
 #include "commands/run.hpp"
 #include "commands/clean.hpp"
+#include "commands/parse.hpp"
 
 void print_usage(const char* prog) {
     std::cout << R"(
@@ -15,6 +16,7 @@ Usage:
   )" << prog << R"( new <project_name> [--lang c|cpp]   Create a new project
   )" << prog << R"( build [-G <generator>]              Build the project
   )" << prog << R"( run [-G <generator>]                Build and run
+  )" << prog << R"( parse                                 Auto-detect dependencies and update CMakeLists
   )" << prog << R"( clean                                 Clean build artifacts
   )" << prog << R"( help                                  Show this help
 
@@ -28,6 +30,7 @@ Examples:
   cd myapp && cplan build
   cplan build -G "MinGW Makefiles"
   cplan run -G Ninja
+  cplan parse
 )";
 }
 
@@ -76,6 +79,9 @@ int main(int argc, char* argv[]) {
             }
         }
         return cplan::commands::run(generator);
+    }
+    else if (cmd == "parse") {
+        return cplan::commands::parse();
     }
     else if (cmd == "clean") {
         return cplan::commands::clean();

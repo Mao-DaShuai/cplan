@@ -1,6 +1,5 @@
 # Build
 build/
-test_auto/
 *.o
 *.elf
 *.bin
