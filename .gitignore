@@ -1,5 +1,6 @@
 # Build
 build/
+decimalTest/
 *.o
 *.elf
 *.bin
