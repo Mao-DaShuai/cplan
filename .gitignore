@@ -1,6 +1,8 @@
 # Build
 build/
 decimalTest/
+test_c/
+test_cpp/
 *.o
 *.elf
 *.bin

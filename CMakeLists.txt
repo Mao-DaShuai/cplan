@@ -1,4 +1,6 @@
-add_compile_options(/utf-8)
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    add_compile_options(/utf-8)
+endif()
 cmake_minimum_required(VERSION 3.15)
 project(cplan VERSION 0.1.0 LANGUAGES CXX)
 

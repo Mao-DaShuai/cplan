@@ -14,7 +14,7 @@ void print_usage(const char* prog) {
 cplan - Modern C/C++ Project Scaffolder & Wrapper
 
 Usage:
-  )" << prog << R"( new <project_name> [--lang c|cpp]   Create a new project
+  )" << prog << R"( new [project_name] [--lang c|cpp]     Create a new project (in current dir if no name)
   )" << prog << R"( build [-G <generator>]              Build the project
   )" << prog << R"( run [-G <generator>]                Build and run
   )" << prog << R"( parse                                 Auto-detect dependencies and update CMakeLists
@@ -30,6 +30,7 @@ Options:
 Examples:
   cplan new myapp --lang cpp
   cplan new mylib --lang c
+  cplan new --lang c                      # init in current directory
   cd myapp && cplan build
   cplan build -G "MinGW Makefiles"
   cplan run -G Ninja
@@ -47,22 +48,25 @@ int main(int argc, char* argv[]) {
     std::string cmd = argv[1];
 
     if (cmd == "new") {
-        if (argc < 3) {
-            std::cerr << "Error: Project name required\n";
-            std::cerr << "Usage: cplan new <project_name> [--lang c|cpp]\n";
-            return 1;
-        }
-        std::string project_name = argv[2];
+        std::string project_name;
         std::string lang = "cpp";
 
-        for (int i = 3; i < argc; i++) {
+        // Parse arguments: project name and --lang flag
+        for (int i = 2; i < argc; i++) {
             if (std::string(argv[i]) == "--lang" && i + 1 < argc) {
                 lang = argv[i + 1];
                 i++;
+            } else if (argv[i][0] != '-') {
+                project_name = argv[i];
             }
         }
 
-        return cplan::commands::new_project(project_name, lang);
+        if (project_name.empty()) {
+            // In-place init: use current directory as project root
+            return cplan::commands::new_here(lang);
+        } else {
+            return cplan::commands::new_project(project_name, lang);
+        }
     }
     else if (cmd == "build") {
         std::string generator;
