@@ -18,11 +18,69 @@ struct ScanResult {
     std::unordered_set<std::string> all_includes; // all #include <...> from all files
 };
 
+// Recursively search the project directory for a file matching include_str.
+// Checks exact relative path first, then tries filename-only match.
+// Skips build/ and hidden directories.
+static std::string search_project_for_file(
+    const std::string& project_root,
+    const std::string& include_str)
+{
+    // Extract just the filename (last component after the last /)
+    fs::path inc_path(include_str);
+    std::string filename = inc_path.filename().string();
+
+    try {
+        for (const auto& entry : fs::recursive_directory_iterator(project_root,
+                fs::directory_options::skip_permission_denied)) {
+            // Skip build directory
+            std::string ep = entry.path().string();
+            for (auto& c : ep) { if (c == '\\') c = '/'; }
+            if (ep.find("/build/") != std::string::npos ||
+                ep.find("/build") == ep.size() - 6 ||  // ends with /build
+                ep.find("/.") != std::string::npos) {   // hidden dirs
+                // Still need to descend into subdirs but skip files in build/ and .dirs
+                if (entry.is_directory()) {
+                    if (ep.find("/build/") != std::string::npos ||
+                        ep.find("/build") == ep.size() - 6 ||
+                        ep.find("/.") != std::string::npos) {
+                        continue;
+                    }
+                }
+            }
+
+            if (entry.is_regular_file()) {
+                // Check if this file matches the include path (as suffix or filename match)
+                std::string entry_str = entry.path().string();
+                for (auto& c : entry_str) { if (c == '\\') c = '/'; }
+
+                // Match: entry path ends with the include_str
+                // e.g. include_str = "utils/math.hpp", entry = ".../src/utils/math.hpp"
+                if (entry_str.size() >= include_str.size() &&
+                    entry_str.compare(entry_str.size() - include_str.size(),
+                                      include_str.size(), include_str) == 0) {
+                    return entry_str;
+                }
+
+                // Match: entry filename equals include filename
+                // e.g. include_str = "math.hpp", entry = ".../src/utils/math.hpp"
+                if (entry.path().filename().string() == filename) {
+                    return entry_str;
+                }
+            }
+        }
+    } catch (...) {
+        // Skip permission errors, etc.
+    }
+
+    return "";
+}
+
 // Resolve a local include path relative to the including file's directory.
 // Tries multiple resolution strategies:
 //   1. relative to including file's directory
 //   2. relative to project root
 //   3. relative to project_root/src (for includes that omit "src/")
+//   4. recursive search in entire project directory
 static std::string resolve_include_path(
     const std::string& includer_path,
     const std::string& include_str,
@@ -46,6 +104,12 @@ static std::string resolve_include_path(
     fs::path candidate3 = fs::path(project_root) / "src" / include_str;
     if (fs::exists(candidate3)) {
         return candidate3.string();
+    }
+
+    // Try 4: recursive search in entire project directory
+    std::string found = search_project_for_file(project_root, include_str);
+    if (!found.empty()) {
+        return found;
     }
 
     return "";

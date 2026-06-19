@@ -1,3 +1,4 @@
+add_compile_options(/utf-8)
 cmake_minimum_required(VERSION 3.15)
 project(cplan VERSION 0.1.0 LANGUAGES CXX)
 

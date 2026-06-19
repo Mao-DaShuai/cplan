@@ -90,21 +90,11 @@ CMakeUpdateResult update_cmake(
         std::cerr << "Error: Cannot read " << cmake_path << "\n";
         return result;
     }
-    std::string content((std::istreambuf_iterator<char>(in)),
-                         std::istreambuf_iterator<char>());
+    std::string original_content((std::istreambuf_iterator<char>(in)),
+                                  std::istreambuf_iterator<char>());
     in.close();
 
-    // 2. Backup original
-    std::string backup_path = cmake_path + ".bak";
-    {
-        std::ofstream bak(backup_path);
-        if (!bak.is_open()) {
-            std::cerr << "Error: Cannot write backup " << backup_path << "\n";
-            return result;
-        }
-        bak << content;
-    }
-    result.backup_path = backup_path;
+    std::string content = original_content;  // working copy
 
     // 3. Parse project name
     std::string project_name = parse_project_name(content);
@@ -172,7 +162,25 @@ CMakeUpdateResult update_cmake(
         result.libs_added = static_cast<int>(lib_names.size());
     }
 
-    // 7. Write updated content
+    // 7. Compare — if nothing changed, skip backup and write
+    if (content == original_content) {
+        result.updated = false;
+        return result;
+    }
+
+    // 8. Backup original
+    std::string backup_path = cmake_path + ".bak";
+    {
+        std::ofstream bak(backup_path);
+        if (!bak.is_open()) {
+            std::cerr << "Error: Cannot write backup " << backup_path << "\n";
+            return result;
+        }
+        bak << original_content;
+    }
+    result.backup_path = backup_path;
+
+    // 9. Write updated content
     {
         std::ofstream out(cmake_path);
         if (!out.is_open()) {
