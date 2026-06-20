@@ -36,7 +36,7 @@ int new_project(const std::string& project_name, const std::string& lang) {
     }
 
     // 2. Validate project name
-    if (!std::regex_match(project_name, std::regex("^[a-zA-Z_][a-zA-Z0-9_-]*$"))) {
+    if (!std::regex_match(project_name, std::regex("^[a-zA-Z0-9_][a-zA-Z0-9_-]*$"))) {
         std::cerr << "Error: Invalid project name. Use only letters, numbers, underscore, hyphen.\n";
         return 1;
     }

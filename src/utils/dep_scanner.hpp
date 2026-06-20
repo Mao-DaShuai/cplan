@@ -40,6 +40,7 @@ static std::string search_project_for_file(
                 ep.find("/build") == ep.size() - 6 ||  // ends with /build
                 ep.find("/.") != std::string::npos) {   // hidden dirs
                 // Still need to descend into subdirs but skip files in build/ and .dirs
+                // 仍需深入子目录，但跳过build/和.dirs中的文件
                 if (entry.is_directory()) {
                     if (ep.find("/build/") != std::string::npos ||
                         ep.find("/build") == ep.size() - 6 ||
@@ -51,6 +52,7 @@ static std::string search_project_for_file(
 
             if (entry.is_regular_file()) {
                 // Check if this file matches the include path (as suffix or filename match)
+                // 检查此文件是否与包含路径匹配（作为后缀或文件名匹配）
                 std::string entry_str = entry.path().string();
                 for (auto& c : entry_str) { if (c == '\\') c = '/'; }
 
@@ -107,7 +109,13 @@ static std::string resolve_include_path(
         return candidate3.string();
     }
 
-    // Try 4: recursive search in entire project directory
+    // Try 4: relative to project_root/include
+    fs::path candidate4 = fs::path(project_root) / "include" / include_str;
+    if (fs::exists(candidate4)) {
+        return candidate4.string();
+    }
+
+    // Try 5: recursive search in entire project directory
     std::string found = search_project_for_file(project_root, include_str);
     if (!found.empty()) {
         return found;
@@ -164,14 +172,20 @@ extract_includes(const std::string& file_path) {
     std::regex local_re(R"(#include\s+\"([^\"]+)\")");
     std::regex system_re(R"(#include\s+<([^>]+)>)");
 
+    // 当超过40行没有头文件时直接结束
+    int consecutive_non_include = 0;
+    const int MAX_EMPTY_LINES = 40;
     std::string line;
-    while (std::getline(in, line)) {
+    while (std::getline(in, line) && consecutive_non_include < MAX_EMPTY_LINES) {
         std::smatch m;
         if (std::regex_search(line, m, local_re)) {
             local_includes.push_back(m[1].str());
-        }
-        if (std::regex_search(line, m, system_re)) {
+            consecutive_non_include = 0;
+        } else if (std::regex_search(line, m, system_re)) {
             system_includes.push_back(m[1].str());
+            consecutive_non_include = 0;
+        } else {
+            consecutive_non_include++;
         }
     }
     return {local_includes, system_includes};
@@ -193,10 +207,11 @@ ScanResult scan_dependencies(const std::string& main_file, const std::string& pr
         std::string norm = fs::absolute(current).string();
         for (auto& c : norm) { if (c == '\\') c = '/'; }
 
-        if (visited.count(norm)) continue;
+        if (visited.count(norm)) continue;    // 查找文件是否放入无序元组
         visited.insert(norm);
 
         // Only .c/.cpp/.cc/.cxx files are compilation units
+        // 只查找C/CPP的源文件
         fs::path cp = norm;
         std::string ext = cp.extension().string();
         if (ext == ".c" || ext == ".cpp" || ext == ".cc" || ext == ".cxx") {
