@@ -13,10 +13,17 @@ namespace fs = std::filesystem;
 
 namespace cplan::commands {
 
-int parse() {
+int parse(const std::string& package_path) {
     // 1. Check we are in a project root
     if (!fs::exists("CMakeLists.txt")) {
         std::cerr << "Error: Not a cplan project root. Run 'cplan new' first.\n";
+        return 1;
+    }
+
+    // 检查 --path 是否满足要求
+    if (package_path.at(0) != '\"' or *package_path.rbegin() != '\"') {
+        std::cerr << "Error: Package path need to begin '\"' and end '\"'";
+        std::cerr << "Like: \"D:\\YouLibPath\"";
         return 1;
     }
 
@@ -96,6 +103,32 @@ int parse() {
         std::cout << "  Original backed up to " << update.backup_path << "\n";
     } else {
         std::cout << "No changes needed.\n";
+    }
+
+
+    std::string configure_cmd = "cmake";
+    if (!package_path.empty()) {
+        configure_cmd += " -DCMAKE_PREFIX_PATH=" + package_path;
+        std::cout << "    Set Find Package Path :" << std::endl;
+        auto package_it = package_path.begin() + 1;
+        while (package_it != package_path.end())
+        {
+            std::cout << "        ";
+            while (*package_it != ';' and *package_it != '\"')
+            {
+                std::cout << *package_it;
+                package_it++;
+            }
+            package_it++;
+            std::cout << std::endl;
+        }
+    }
+
+    int ret = std::system(configure_cmd.c_str());
+    if (ret != 0) {
+        std::cerr << "CMake configuration (path) failed\n";
+        std::cerr << "Check your path: " << package_path << std::endl;
+        return ret;
     }
 
     std::cout << "\nDone.\n";

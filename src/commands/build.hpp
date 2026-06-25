@@ -11,7 +11,7 @@ namespace fs = std::filesystem;
 
 namespace cplan::commands {
 
-int build(const std::string& generator, const BuildConfig& config) {
+int build(const std::string& generator, const std::string& package_path, const BuildConfig& config) {
     // 1. Check we are in a project root
     if (!fs::exists("CMakeLists.txt")) {
         std::cerr << "Error: No CMakeLists.txt found. Are you in a cplan project root?\n";
@@ -23,6 +23,13 @@ int build(const std::string& generator, const BuildConfig& config) {
     if (std::system("cmake --version >nul 2>&1") != 0) {
         std::cerr << "Error: CMake not found on PATH.\n";
         std::cerr << "Install CMake 3.15+ from https://cmake.org\n";
+        return 1;
+    }
+
+    // 检查 --path 是否满足要求
+    if (package_path.at(0) != '\"' or *package_path.rbegin() != '\"') {
+        std::cerr << "Error: Package path need to begin '\"' and end '\"'";
+        std::cerr << "Like: \"D:\\YouLibPath\"";
         return 1;
     }
 
@@ -51,7 +58,24 @@ int build(const std::string& generator, const BuildConfig& config) {
 
     if (!gen.empty()) {
         configure_cmd += " -G \"" + gen + "\"";
-        std::cout << "     Generator: " << gen << "\n";
+        std::cout << "    Generator: " << gen << "\n";
+    }
+
+    if (!package_path.empty()) {
+        configure_cmd += " -DCMAKE_PREFIX_PATH=" + package_path;
+        std::cout << "    Set Find Package Path :" << std::endl;
+        auto package_it = package_path.begin() + 1;
+        while (package_it != package_path.end())
+        {
+            std::cout << "        ";
+            while (*package_it != ';' and *package_it != '\"')
+            {
+                std::cout << *package_it;
+                package_it++;
+            }
+            package_it++;
+            std::cout << std::endl;
+        }
     }
 
     int ret = std::system(configure_cmd.c_str());

@@ -74,6 +74,7 @@ int main(int argc, char* argv[]) {
     }
     else if (cmd == "build") {
         std::string generator;
+        std::string package_path;
         cplan::commands::BuildConfig config;
 
         for (int i = 2; i < argc; i++) {
@@ -88,10 +89,13 @@ int main(int argc, char* argv[]) {
             } else if (arg.rfind("--O", 0) == 0 && arg.size() > 3) {
                 // --O0, --O1, --O2, --O3, --Os, --Og, --Ofast
                 config.opt_level = arg.substr(3);
+            } else if (arg == "--path") {
+                package_path = argv[i + 1];
+                i++;
             }
         }
 
-        return cplan::commands::build(generator, config);
+        return cplan::commands::build(generator, package_path, config);
     }
     else if (cmd == "run") {
         std::string generator;
@@ -114,7 +118,14 @@ int main(int argc, char* argv[]) {
         return cplan::commands::run(generator, config);
     }
     else if (cmd == "parse") {
-        return cplan::commands::parse();
+        std::string package_path;
+        for (int i = 2; i < argc; i++) {
+            if (std::string(argv[i]) == "--path" && i + 1 < argc) {
+                package_path = argv[i + 1];
+                i++;
+            }
+        }
+        return cplan::commands::parse(package_path);
     }
     else if (cmd == "update") {
         std::string lang = "cpp";

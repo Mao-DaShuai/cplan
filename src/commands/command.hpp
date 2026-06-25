@@ -10,9 +10,9 @@ struct BuildConfig {
 
 int new_project(const std::string& name, const std::string& lang);
 int new_here(const std::string& lang);
-int build(const std::string& generator = "", const BuildConfig& config = {});
+int build(const std::string& generator = "", const std::string& package_path = "", const BuildConfig& config = {});
 int run(const std::string& generator = "", const BuildConfig& config = {});
 int clean();
-int parse();
+int parse(const std::string& package_path = "");
 int update(const std::string& lang);
 }
