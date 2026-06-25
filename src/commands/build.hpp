@@ -26,11 +26,13 @@ int build(const std::string& generator, const std::string& package_path, const B
         return 1;
     }
 
-    // 检查 --path 是否满足要求
-    if (package_path.at(0) != '\"' or *package_path.rbegin() != '\"') {
-        std::cerr << "Error: Package path need to begin '\"' and end '\"'";
-        std::cerr << "Like: \"D:\\YouLibPath\"";
-        return 1;
+    if (!package_path.empty()) {
+        // 检查 --path 是否满足要求
+        if ((package_path.at(0) != '\"') or (*package_path.rbegin() != '\"')) {
+            std::cerr << "Error: Package path need to begin '\"' and end '\"'";
+            std::cerr << "Like: \"D:\\YouLibPath\"";
+            return 1;
+        }
     }
 
     // 3. Resolve generator (explicit or auto-detected)

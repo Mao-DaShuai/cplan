@@ -20,11 +20,13 @@ int parse(const std::string& package_path) {
         return 1;
     }
 
-    // 检查 --path 是否满足要求
-    if (package_path.at(0) != '\"' or *package_path.rbegin() != '\"') {
-        std::cerr << "Error: Package path need to begin '\"' and end '\"'";
-        std::cerr << "Like: \"D:\\YouLibPath\"";
-        return 1;
+    if (!package_path.empty()) {
+            // 检查 --path 是否满足要求
+        if ((package_path.at(0) != '\"') or (*package_path.rbegin() != '\"')) {
+            std::cerr << "Error: Package path need to begin '\"' and end '\"'";
+            std::cerr << "Like: \"D:\\YouLibPath\"";
+            return 1;
+        }
     }
 
     // 2. Find src/main.c or src/main.cpp
