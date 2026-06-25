@@ -12,7 +12,7 @@ file(GLOB_RECURSE SOURCE_FILES "src/*.hpp")
 
 add_executable(cplan
     src/main.cpp
-    $(SOURCE_FILES)
+    ${SOURCE_FILES}
 )
 
 target_include_directories(cplan PRIVATE src)
