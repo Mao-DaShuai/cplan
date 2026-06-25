@@ -14,13 +14,13 @@ void print_usage(const char* prog) {
 cplan - Modern C/C++ Project Scaffolder & Wrapper
 
 Usage:
-  )" << prog << R"( new [project_name] [--lang c|cpp]     Create a new project (in current dir if no name)
+  )" << prog << R"( new [project_name] [--lang c|cpp]    Create a new project (in current dir if no name)
   )" << prog << R"( build [--debug|--release] [--O<level>] [-G <gen>]  Build the project
   )" << prog << R"( run [--debug|--release] [--O<level>] [-G <gen>]    Build and run
-  )" << prog << R"( parse                                 Auto-detect dependencies and update CMakeLists
+  )" << prog << R"( parse [--path]                       Auto-detect dependencies and update CMakeLists, set Cmake prefix path
   )" << prog << R"( update --lang c|cpp                  Regenerate CMakeLists + main from latest template, then parse
-  )" << prog << R"( clean                                 Clean build artifacts
-  )" << prog << R"( help                                  Show this help
+  )" << prog << R"( clean                                Clean build artifacts
+  )" << prog << R"( help                                 Show this help
 
 Options:
   -G, --generator <name>   CMake generator (e.g. "MinGW Makefiles", "Ninja",
@@ -39,6 +39,7 @@ Examples:
   cplan build --release --Os -G "MinGW Makefiles"
   cplan run --release
   cplan parse
+  cplan parse --path "D:\YourLibPath01;D:\YourLibPath02"
   cplan update --lang cpp
 )";
 }
