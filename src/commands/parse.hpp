@@ -106,7 +106,7 @@ int parse(const std::string& package_path) {
     }
 
 
-    std::string configure_cmd = "cmake";
+    std::string configure_cmd = "cmake -B build";
     if (!package_path.empty()) {
         configure_cmd += " -DCMAKE_PREFIX_PATH=" + package_path;
         std::cout << "    Set Find Package Path :" << std::endl;
