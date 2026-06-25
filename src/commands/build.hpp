@@ -28,7 +28,7 @@ int build(const std::string& generator, const std::string& package_path, const B
 
     if (!package_path.empty()) {
         // 检查 --path 是否满足要求
-        if ((package_path.at(0) != '\"') or (*package_path.rbegin() != '\"')) {
+        if ((package_path.at(0) != '\"') || (*package_path.rbegin() != '\"')) {
             std::cerr << "Error: Package path need to begin '\"' and end '\"'";
             std::cerr << "Like: \"D:\\YouLibPath\"";
             return 1;
@@ -70,7 +70,7 @@ int build(const std::string& generator, const std::string& package_path, const B
         while (package_it != package_path.end())
         {
             std::cout << "        ";
-            while (*package_it != ';' and *package_it != '\"')
+            while (*package_it != ';' && *package_it != '\"')
             {
                 std::cout << *package_it;
                 package_it++;
